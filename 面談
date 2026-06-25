@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三者面談 予約システム【夏デザイン版・テスト】｜令和8年度 2年5組</title>
+<style>
+:root{--ink:#1a2033;--ink-sub:#5a6478;--rule:#dde2ec;--bg:#fffef5;--white:#ffffff;--accent:#ff6b35;--accent-lt:#fff5f0;--booked:#e74c3c;--booked-lt:#fdf2f2;--open:#00a86b;--open-lt:#e8f8f0;--warn:#ff9800;--warn-lt:#fff3e0;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans JP','Hiragino Kaku Gothic ProN',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;}
+.page{display:none;min-height:100vh;flex-direction:column;}
+.page.active{display:flex;}
+#page-top{align-items:center;justify-content:center;padding:40px 20px;background:linear-gradient(135deg, #fff8e7 0%, #fffef5 50%, #e8f8f0 100%);min-height:100vh;}
+.top-inner{max-width:480px;width:100%;text-align:center;}
+.school-badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:2px;color:var(--accent);border:1.5px solid var(--accent);padding:4px 14px;border-radius:20px;margin-bottom:28px;}
+.top-title{font-size:30px;font-weight:800;letter-spacing:-0.5px;line-height:1.2;margin-bottom:8px;}
+.top-title span{color:var(--accent);}
+.top-sub{font-size:13px;color:var(--ink-sub);margin-bottom:40px;line-height:1.7;}
+.divider{width:40px;height:3px;background:var(--accent);margin:0 auto 28px;border-radius:2px;}
+.role-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.role-card{border:2px solid var(--rule);border-radius:12px;padding:24px 12px;cursor:pointer;transition:all .2s;background:var(--white);text-align:center;position:relative;overflow:hidden;box-shadow:0 2px 8px rgba(255,107,53,.08);}
+.role-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--accent);transform:scaleX(0);transition:transform .2s;}
+.role-card:hover{border-color:var(--accent);transform:translateY(-4px);box-shadow:0 8px 24px rgba(255,107,53,.15);}
+.role-card:hover::after{transform:scaleX(1);}
+.role-card .icon{font-size:32px;margin-bottom:10px;display:block;}
+.role-card .rname{font-size:15px;font-weight:700;margin-bottom:4px;}
+.role-card .rdesc{font-size:11px;color:var(--ink-sub);line-height:1.5;}
+.period-note{font-size:12px;color:var(--ink-sub);background:rgba(255,152,0,.08);border:1px solid rgba(255,152,0,.3);border-radius:8px;padding:12px 16px;line-height:1.8;}
+.period-note strong{color:var(--ink);}
+.app-header{background:var(--white);border-bottom:1px solid var(--rule);padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100;}
+.back-btn{background:none;border:1.5px solid var(--rule);border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer;color:var(--ink-sub);transition:all .15s;flex-shrink:0;font-family:inherit;}
+.back-btn:hover{border-color:var(--accent);color:var(--accent);}
+.header-title{font-size:15px;font-weight:700;flex:1;}
+.header-badge{font-size:11px;color:var(--accent);font-weight:600;background:var(--accent-lt);padding:3px 10px;border-radius:20px;}
+.tab-bar{display:flex;background:var(--white);border-bottom:1px solid var(--rule);}
+.tab-btn{flex:1;padding:12px 6px;font-size:13px;font-weight:600;cursor:pointer;border:none;background:none;color:var(--ink-sub);border-bottom:2px solid transparent;transition:all .15s;font-family:inherit;}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab-pane{display:none;}
+.tab-pane.active{display:block;}
+.page-body{flex:1;overflow-y:auto;padding:20px;max-width:800px;width:100%;margin:0 auto;}
+.step-indicator{display:flex;align-items:center;gap:0;margin-bottom:24px;font-size:12px;}
+.step{display:flex;align-items:center;gap:6px;color:var(--ink-sub);}
+.step.active{color:var(--accent);font-weight:700;}
+.step.done{color:var(--open);}
+.step-num{width:22px;height:22px;border-radius:50%;border:2px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;}
+.step.done .step-num{background:var(--open);border-color:var(--open);color:white;}
+.step.active .step-num{background:var(--accent);border-color:var(--accent);color:white;}
+.step-connector{flex:1;height:1px;background:var(--rule);margin:0 6px;}
+.date-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px;}
+.date-btn{border:2px solid var(--rule);background:var(--white);border-radius:10px;padding:14px 6px;cursor:pointer;text-align:center;transition:all .15s;}
+.date-btn:hover{border-color:var(--accent);background:var(--accent-lt);}
+.date-btn.selected{border-color:var(--accent);background:var(--accent);color:white;}
+.date-btn .weekday{font-size:10px;opacity:.7;margin-bottom:3px;}
+.date-btn .day-num{font-size:20px;font-weight:800;margin-bottom:2px;}
+.date-btn .slots-left{font-size:10px;opacity:.8;}
+.time-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px;}
+.time-slot{border:2px solid var(--rule);background:var(--white);border-radius:8px;padding:10px 4px;text-align:center;cursor:pointer;font-size:13px;font-weight:600;transition:all .15s;}
+.time-slot:hover:not(.booked){border-color:var(--accent);background:var(--accent-lt);}
+.time-slot.selected{border-color:var(--accent);background:var(--accent);color:white;}
+.time-slot.booked{border-color:var(--rule);background:var(--bg);color:#ccc;cursor:not-allowed;font-size:18px;}
+.form-card{background:var(--white);border:1px solid var(--rule);border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 2px 8px rgba(255,152,0,.08);}
+.form-card-title{font-size:11px;font-weight:700;color:var(--ink-sub);letter-spacing:1.5px;margin-bottom:16px;text-transform:uppercase;}
+.field-group{margin-bottom:14px;}
+.field-label{font-size:12px;font-weight:600;color:var(--ink-sub);margin-bottom:5px;display:block;}
+.req{color:var(--booked);margin-left:3px;}
+.field-input{width:100%;border:1.5px solid var(--rule);border-radius:7px;padding:10px 12px;font-size:14px;font-family:inherit;transition:border-color .15s;color:var(--ink);}
+.field-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.08);}
+.field-input.error{border-color:var(--booked);}
+.field-hint{font-size:11px;color:var(--ink-sub);margin-top:4px;}
+.field-error{font-size:11px;color:var(--booked);margin-top:4px;display:none;}
+.field-error.show{display:block;}
+.pin-row{display:flex;gap:10px;justify-content:center;margin:12px 0;}
+.pin-digit{width:52px;height:60px;border:2px solid var(--rule);border-radius:10px;text-align:center;font-size:24px;font-weight:700;font-family:inherit;transition:border-color .15s;}
+.pin-digit:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.08);}
+.confirm-box{background:var(--accent-lt);border:1.5px solid var(--accent);border-radius:10px;padding:16px;margin-bottom:16px;}
+.confirm-box .clabel{font-size:11px;color:var(--accent);font-weight:700;margin-bottom:6px;}
+.confirm-box .cvalue{font-size:16px;font-weight:700;}
+.btn-primary{display:block;width:100%;background:linear-gradient(135deg, #ff6b35 0%, #ff8c42 100%);color:white;border:none;border-radius:10px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;font-family:inherit;margin-bottom:8px;box-shadow:0 4px 12px rgba(255,107,53,.2);}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(255,107,53,.3);}
+.btn-primary:disabled{background:#ccc;cursor:not-allowed;transform:none;}
+.btn-secondary{display:block;width:100%;background:var(--white);color:var(--ink);border:1.5px solid var(--rule);border-radius:10px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s;margin-bottom:8px;}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent);}
+.btn-danger{display:block;width:100%;background:var(--white);color:var(--booked);border:1.5px solid var(--booked);border-radius:10px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s;margin-bottom:8px;}
+.btn-danger:hover{background:var(--booked);color:white;}
+.receipt{background:var(--white);border:1px solid var(--rule);border-radius:12px;padding:18px;margin-bottom:16px;}
+.receipt-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--rule);font-size:13px;}
+.receipt-row:last-child{border-bottom:none;}
+.receipt-row .rk{color:var(--ink-sub);}
+.receipt-row .rv{font-weight:600;}
+.success-screen{text-align:center;padding:48px 20px;}
+.success-icon{font-size:80px;margin-bottom:16px;animation:bounce 2s infinite;}
+.success-title{font-size:20px;font-weight:800;margin-bottom:8px;}
+.success-desc{font-size:13px;color:var(--ink-sub);line-height:1.7;margin-bottom:24px;}
+.my-booking-card{background:var(--white);border:1px solid var(--rule);border-radius:12px;padding:20px;margin-bottom:16px;}
+.my-booking-date{font-size:18px;font-weight:800;color:var(--accent);margin-bottom:4px;}
+.my-booking-time{font-size:14px;color:var(--ink-sub);margin-bottom:12px;}
+.my-status-badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;margin-bottom:10px;}
+.badge-confirmed{background:var(--open-lt);color:var(--open);}
+.stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px;}
+.stat-card{background:var(--white);border:1px solid var(--rule);border-radius:10px;padding:14px;text-align:center;}
+.stat-num{font-size:26px;font-weight:800;color:var(--accent);}
+.stat-label{font-size:11px;color:var(--ink-sub);margin-top:2px;}
+.avail-legend{display:flex;gap:16px;margin-bottom:14px;font-size:12px;align-items:center;}
+.leg-dot{width:12px;height:12px;border-radius:3px;flex-shrink:0;}
+.avail-table-wrap{overflow-x:auto;margin-bottom:24px;}
+.avail-table{border-collapse:collapse;width:100%;font-size:12px;}
+.avail-table th{background:var(--ink);color:white;padding:8px 6px;text-align:center;white-space:nowrap;font-weight:600;}
+.avail-table td{padding:5px 4px;text-align:center;border:1px solid var(--rule);}
+.avail-table .time-col{font-weight:700;color:var(--ink-sub);background:var(--bg);white-space:nowrap;padding:5px 8px;}
+.cell-open{background:var(--open-lt);color:var(--open);font-weight:700;font-size:11px;}
+.cell-booked{background:var(--booked-lt);font-size:11px;line-height:1.3;}
+.cell-booked .cn{font-weight:700;color:var(--booked);}
+.cell-booked .cp{color:var(--ink-sub);}
+.day-section{margin-bottom:20px;}
+.day-header{font-size:13px;font-weight:700;padding:9px 14px;background:var(--white);border:1px solid var(--rule);border-radius:10px 10px 0 0;border-bottom:none;display:flex;align-items:center;justify-content:space-between;}
+.day-booked-count{font-size:12px;color:var(--ink-sub);font-weight:500;}
+.teacher-slot-grid{display:grid;grid-template-columns:repeat(4,1fr);background:var(--white);border:1px solid var(--rule);border-radius:0 0 10px 10px;overflow:hidden;}
+.teacher-slot{border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:10px 8px;font-size:12px;}
+.teacher-slot:nth-child(4n){border-right:none;}
+.ts-time{font-weight:700;font-size:12px;margin-bottom:3px;}
+.ts-open{background:var(--open-lt);}
+.ts-open .ts-time{color:var(--open);}
+.ts-open .ts-status{color:var(--open);font-size:10px;}
+.ts-booked-cell{background:var(--booked-lt);}
+.ts-booked-cell .ts-time{color:var(--booked);}
+.ts-name{font-weight:600;font-size:12px;}
+.ts-phone{color:var(--ink-sub);font-size:10px;margin-top:1px;}
+.cancel-slot-btn{font-size:10px;background:none;border:1px solid var(--booked);color:var(--booked);border-radius:4px;padding:2px 5px;cursor:pointer;margin-top:4px;font-family:inherit;}
+.cancel-slot-btn:hover{background:var(--booked);color:white;}
+.tools-row{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;}
+.tool-btn{background:var(--white);border:1.5px solid var(--rule);border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s;color:var(--ink);}
+.tool-btn:hover{border-color:var(--accent);color:var(--accent);}
+.tool-btn.danger:hover{border-color:var(--booked);color:var(--booked);}
+.settings-section{background:var(--white);border:1px solid var(--rule);border-radius:12px;padding:20px;margin-bottom:16px;}
+.settings-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--rule);}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--rule);gap:12px;}
+.settings-row:last-child{border-bottom:none;padding-bottom:0;}
+.settings-row-label{font-size:13px;font-weight:600;}
+.settings-row-desc{font-size:11px;color:var(--ink-sub);margin-top:2px;}
+.settings-select{border:1.5px solid var(--rule);border-radius:7px;padding:8px 12px;font-size:13px;font-family:inherit;color:var(--ink);background:var(--white);cursor:pointer;}
+.settings-select:focus{outline:none;border-color:var(--accent);}
+.toggle{position:relative;display:inline-block;width:44px;height:24px;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;}
+.slider{position:absolute;cursor:pointer;inset:0;background:#ccc;border-radius:24px;transition:.3s;}
+.slider:before{position:absolute;content:"";width:18px;height:18px;left:3px;bottom:3px;background:white;border-radius:50%;transition:.3s;}
+input:checked+.slider{background:var(--accent);}
+input:checked+.slider:before{transform:translateX(20px);}
+.slot-preview{background:var(--bg);border-radius:8px;padding:12px;font-size:12px;color:var(--ink-sub);line-height:1.7;margin-top:10px;}
+.slot-preview strong{color:var(--ink);}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(26,32,51,.5);z-index:500;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--white);border-radius:14px;padding:26px;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.2);}
+.modal-title{font-size:17px;font-weight:800;margin-bottom:8px;}
+.modal-desc{font-size:13px;color:var(--ink-sub);line-height:1.6;margin-bottom:18px;}
+.modal-actions{display:flex;gap:10px;}
+.modal-actions button{flex:1;padding:11px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:none;font-family:inherit;transition:all .15s;}
+.mcancelbtn{background:var(--bg);color:var(--ink);}
+.mconfirmbtn{background:var(--booked);color:white;}
+.mconfirmbtn:hover{background:#c0392b;}
+.pw-input{width:100%;border:1.5px solid var(--rule);border-radius:7px;padding:10px 12px;font-size:16px;font-family:inherit;margin-bottom:12px;letter-spacing:4px;}
+.pw-error{color:var(--booked);font-size:12px;margin-bottom:10px;display:none;}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--ink);color:white;padding:11px 22px;border-radius:30px;font-size:13px;font-weight:600;z-index:999;transition:transform .3s ease;pointer-events:none;white-space:nowrap;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.empty-state{text-align:center;padding:40px 20px;color:var(--ink-sub);}
+.empty-icon{font-size:40px;margin-bottom:12px;}
+@media(max-width:540px){
+  .date-grid{grid-template-columns:repeat(2,1fr);}
+  .time-grid{grid-template-columns:repeat(3,1fr);}
+  .teacher-slot-grid{grid-template-columns:repeat(2,1fr);}
+  .teacher-slot:nth-child(4n){border-right:1px solid var(--rule);}
+  .teacher-slot:nth-child(2n){border-right:none;}
+  .stats-bar{grid-template-columns:repeat(2,1fr);}
+  .top-title{font-size:26px;}
+}
+@keyframes bounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+</style>
+</head>
+<body>
+
+<!-- TOP -->
+<div id="page-top" class="page active">
+  <div class="top-inner">
+    <div class="school-badge">【テスト版】☀️ 令和8年度 2学年5組</div>
+    <h1 class="top-title">🌞 夏季<span>三者面談</span><br>予約システム</h1>
+    <p class="top-sub">🗓️ 面談期間：7月21日（火）〜7月28日（火）<br>13:30〜 15分／組 ☀️</p>
+    <div class="divider"></div>
+    <div class="role-cards">
+      <div class="role-card" onclick="gotoPage('booking')">
+        <span class="icon">📅</span>
+        <div class="rname">新規予約</div>
+        <div class="rdesc">日程を選んで<br>予約する</div>
+      </div>
+      <div class="role-card" onclick="gotoPage('mypage-login')">
+        <span class="icon">📋</span>
+        <div class="rname">マイページ</div>
+        <div class="rdesc">予約確認・<br>変更はこちら</div>
+      </div>
+    </div>
+    <div class="role-cards" style="grid-template-columns:1fr;">
+      <div class="role-card" onclick="gotoPage('availability')">
+        <span class="icon">📊</span>
+        <div class="rname">空き状況</div>
+        <div class="rdesc">面談時間の<br>空き状況確認</div>
+      </div>
+    </div>
+    <div class="role-cards" style="grid-template-columns:1fr;">
+      <div class="role-card" onclick="showPwModal()">
+        <span class="icon">👩‍🏫</span>
+        <div class="rname">担任教員ページ</div>
+        <div class="rdesc">予約状況の確認・管理・設定</div>
+      </div>
+    </div>
+    <div class="period-note">
+      <strong>📌 テストデータ</strong><br>
+      <strong>マイページ試用PIN：</strong>1111, 2222, 3333, 4444<br>
+      <strong>教員ページパスワード：</strong>2025
+    </div>
+    <div class="period-note">
+      <strong>面談日程</strong>：7/21(火)・22(水)・23(木)・24(金)・27(月)・28(火)<br>
+      ※7/25(土)・26(日)は面談なし
+    </div>
+  </div>
+</div>
+
+<!-- BOOKING -->
+<div id="page-booking" class="page">
+  <div class="app-header">
+    <button class="back-btn" onclick="gotoPage('top')">← 戻る</button>
+    <span class="header-title">面談の予約</span>
+    <span class="header-badge">新規予約</span>
+  </div>
+  <div class="page-body">
+    <div style="background:var(--warn-lt);border:1.5px solid var(--warn);border-radius:10px;padding:12px 14px;font-size:12px;margin-bottom:20px;line-height:1.6;">
+      仕事の都合等で予約枠が埋まっている場合はご連絡ください。
+    </div>
+    <div class="step-indicator">
+      <div class="step active" id="bstep-1"><div class="step-num">1</div>日付</div>
+      <div class="step-connector"></div>
+      <div class="step" id="bstep-2"><div class="step-num">2</div>時間</div>
+      <div class="step-connector"></div>
+      <div class="step" id="bstep-3"><div class="step-num">3</div>情報・PIN</div>
+      <div class="step-connector"></div>
+      <div class="step" id="bstep-4"><div class="step-num">4</div>確認</div>
+    </div>
+    <div id="b-step1">
+      <p style="font-size:14px;font-weight:700;margin-bottom:14px;">希望の日付を選んでください</p>
+      <div class="date-grid" id="dateGrid"></div>
+    </div>
+    <div id="b-step2" style="display:none">
+      <p style="font-size:14px;font-weight:700;margin-bottom:14px;" id="step2Label"></p>
+      <div class="time-grid" id="timeGrid"></div>
+      <button class="btn-secondary" onclick="bStep(1)">← 日付を選び直す</button>
+    </div>
+    <div id="b-step3" style="display:none">
+      <div class="confirm-box"><div class="clabel">選択中の日時</div><div class="cvalue" id="step3dt"></div></div>
+      <div class="form-card">
+        <div class="form-card-title">生徒情報</div>
+        <div class="field-group">
+          <label class="field-label">生徒氏名 <span class="req">*</span></label>
+          <input class="field-input" id="f-name" type="text" placeholder="例：田中 太郎">
+          <div class="field-error" id="err-name">生徒氏名を入力してください</div>
+        </div>
+      </div>
+      <div class="form-card">
+        <div class="form-card-title">マイページ用PINコード設定</div>
+        <p style="font-size:12px;color:var(--ink-sub);margin-bottom:14px;line-height:1.6;">予約確認・変更に使う4桁の番号を設定してください。<br>出席番号と組み合わせてログインします。</p>
+        <div class="pin-row">
+          <input class="pin-digit" id="pin1" type="password" inputmode="numeric" maxlength="1" oninput="pinMove(this,'pin2')">
+          <input class="pin-digit" id="pin2" type="password" inputmode="numeric" maxlength="1" oninput="pinMove(this,'pin3')" onkeydown="pinBack(event,this,'pin1')">
+          <input class="pin-digit" id="pin3" type="password" inputmode="numeric" maxlength="1" oninput="pinMove(this,'pin4')" onkeydown="pinBack(event,this,'pin2')">
+          <input class="pin-digit" id="pin4" type="password" inputmode="numeric" maxlength="1" onkeydown="pinBack(event,this,'pin3')">
+        </div>
+        <div class="field-error" id="err-pin">4桁のPINを入力してください</div>
+        <p class="field-hint">※ このPINはマイページへのログインに必要です。忘れないようにご注意ください。</p>
+      </div>
+      <div class="field-group">
+        <label class="field-label">ご要望・ご相談事項</label>
+        <textarea class="field-input" id="f-note" rows="3" placeholder="事前にお伝えしたいことがあればご記入ください"></textarea>
+      </div>
+      <button class="btn-primary" onclick="bStep4Check()">次へ：内容を確認する →</button>
+      <button class="btn-secondary" onclick="bStep(2)">← 時間を選び直す</button>
+    </div>
+    <div id="b-step4" style="display:none">
+      <div class="form-card">
+        <div class="form-card-title">予約内容の確認</div>
+        <div id="step4summary"></div>
+      </div>
+      <button class="btn-primary" onclick="submitBooking()">この内容で予約を確定する</button>
+      <button class="btn-secondary" onclick="bStep(3)">← 修正する</button>
+    </div>
+    <div id="b-step5" style="display:none">
+      <div class="success-screen">
+        <div class="success-icon">✅</div>
+        <h2 class="success-title">予約が完了しました</h2>
+        <p class="success-desc">以下の内容でご予約を承りました。<br>マイページでいつでも確認・変更できます。</p>
+        <div class="receipt" id="breceipt"></div>
+        <div style="background:var(--warn-lt);border:1.5px solid var(--warn);border-radius:10px;padding:14px;margin-bottom:16px;font-size:13px;line-height:1.6;">
+          <strong>📌 マイページへのログイン方法</strong><br>
+          設定した4桁のPINコードでログインできます。
+        </div>
+        <button class="btn-secondary" onclick="resetBooking();gotoPage('top')">トップに戻る</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MYPAGE LOGIN -->
+<div id="page-mypage-login" class="page">
+  <div class="app-header">
+    <button class="back-btn" onclick="gotoPage('top')">← 戻る</button>
+    <span class="header-title">マイページ</span>
+    <span class="header-badge">ログイン</span>
+  </div>
+  <div class="page-body" style="max-width:420px;">
+    <div class="form-card">
+      <div class="form-card-title">ログイン</div>
+      <p style="font-size:13px;color:var(--ink-sub);margin-bottom:18px;line-height:1.6;">予約時に設定した4桁のPINコードを入力してください。</p>
+      <div class="field-group">
+        <label class="field-label">PINコード <span class="req">*</span></label>
+        <div class="pin-row" style="justify-content:flex-start;">
+          <input class="pin-digit" id="lpin1" type="password" inputmode="numeric" maxlength="1" oninput="pinMove(this,'lpin2')">
+          <input class="pin-digit" id="lpin2" type="password" inputmode="numeric" maxlength="1" oninput="pinMove(this,'lpin3')" onkeydown="pinBack(event,this,'lpin1')">
+          <input class="pin-digit" id="lpin3" type="password" inputmode="numeric" maxlength="1" oninput="pinMove(this,'lpin4')" onkeydown="pinBack(event,this,'lpin2')">
+          <input class="pin-digit" id="lpin4" type="password" inputmode="numeric" maxlength="1" onkeydown="pinBack(event,this,'lpin3')">
+        </div>
+        <div class="field-error" id="err-login">PINが正しくありません</div>
+      </div>
+      <button class="btn-primary" onclick="myLogin()">ログイン</button>
+    </div>
+  </div>
+</div>
+
+<!-- MYPAGE CONFIRM -->
+<div id="page-mypage-confirm" class="page">
+  <div class="app-header">
+    <button class="back-btn" onclick="gotoPage('mypage-login')">← 戻る</button>
+    <span class="header-title">生徒氏名確認</span>
+    <span class="header-badge">確認</span>
+  </div>
+  <div class="page-body" style="max-width:420px;">
+    <div style="text-align:center;padding:40px 20px;">
+      <div style="font-size:13px;color:var(--ink-sub);margin-bottom:24px;">ログインしようとしています</div>
+      <div style="background:var(--accent-lt);border:1.5px solid var(--accent);border-radius:10px;padding:24px;margin-bottom:24px;">
+        <div style="font-size:14px;color:var(--ink-sub);margin-bottom:8px;">生徒氏名</div>
+        <div style="font-size:24px;font-weight:800;color:var(--accent);" id="confirm-name"></div>
+      </div>
+      <button class="btn-primary" onclick="confirmLogin()">このユーザーでログイン</button>
+      <button class="btn-secondary" onclick="gotoPage('mypage-login')">別のPINで試す</button>
+    </div>
+  </div>
+</div>
+
+<!-- MYPAGE -->
+<div id="page-mypage" class="page">
+  <div class="app-header">
+    <button class="back-btn" onclick="gotoPage('top')">← 戻る</button>
+    <span class="header-title" id="mypage-htitle">マイページ</span>
+    <span class="header-badge">保護者</span>
+  </div>
+  <div class="page-body" style="max-width:560px;">
+    <div id="mypage-content"></div>
+  </div>
+</div>
+
+<!-- AVAILABILITY（保護者向け空き状況） -->
+<div id="page-availability" class="page">
+  <div class="app-header">
+    <button class="back-btn" onclick="gotoPage('top')">← 戻る</button>
+    <span class="header-title">空き状況確認</span>
+    <span class="header-badge">保護者</span>
+  </div>
+  <div class="page-body">
+    <div style="background:var(--accent-lt);border:1.5px solid var(--accent);border-radius:10px;padding:16px;margin-bottom:16px;">
+      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:6px;">📊 空き時間の状況</div>
+      <div style="font-size:13px;color:var(--ink);font-weight:600;">「空き」=予約可能、「×」=予約済み</div>
+    </div>
+    <div class="avail-table-wrap"><table class="avail-table" id="parentAvailTable"></table></div>
+    <button class="btn-secondary" onclick="gotoPage('booking')" style="margin-top:20px;">📅 予約に進む</button>
+  </div>
+</div>
+
+<!-- MYPAGE CHANGE -->
+<div id="page-mypage-change" class="page">
+  <div class="app-header">
+    <button class="back-btn" onclick="gotoPage('mypage')">← 戻る</button>
+    <span class="header-title">日程の変更</span>
+    <span class="header-badge">変更</span>
+  </div>
+  <div class="page-body">
+    <div class="step-indicator">
+      <div class="step active" id="cstep-1"><div class="step-num">1</div>日付</div>
+      <div class="step-connector"></div>
+      <div class="step" id="cstep-2"><div class="step-num">2</div>時間</div>
+      <div class="step-connector"></div>
+      <div class="step" id="cstep-3"><div class="step-num">3</div>確認</div>
+    </div>
+    <div id="c-step1">
+      <div style="background:var(--warn-lt);border:1.5px solid var(--warn);border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:16px;">⚠️ 変更後は元の枠が解放されます</div>
+      <p style="font-size:14px;font-weight:700;margin-bottom:14px;">新しい日付を選んでください</p>
+      <div class="date-grid" id="cDateGrid"></div>
+    </div>
+    <div id="c-step2" style="display:none">
+      <p style="font-size:14px;font-weight:700;margin-bottom:14px;" id="cstep2Label"></p>
+      <div class="time-grid" id="cTimeGrid"></div>
+      <button class="btn-secondary" onclick="cStep(1)">← 日付を選び直す</button>
+    </div>
+    <div id="c-step3" style="display:none">
+      <div class="form-card">
+        <div class="form-card-title">変更内容の確認</div>
+        <div id="cstep3summary"></div>
+      </div>
+      <button class="btn-primary" onclick="submitChange()">この日程に変更する</button>
+      <button class="btn-secondary" onclick="cStep(2)">← 時間を選び直す</button>
+    </div>
+  </div>
+</div>
+
+<!-- TEACHER -->
+<div id="page-teacher" class="page">
+  <div class="app-header">
+    <button class="back-btn" onclick="gotoPage('top')">← 戻る</button>
+    <span class="header-title">予約管理</span>
+    <span class="header-badge">教員</span>
+  </div>
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tabBtn-avail" onclick="switchTab('tab-avail',this)">空き状況</button>
+    <button class="tab-btn" id="tabBtn-list" onclick="switchTab('tab-list',this)">予約一覧</button>
+    <button class="tab-btn" id="tabBtn-settings" onclick="switchTab('tab-settings',this)">設定</button>
+  </div>
+  <div class="page-body">
+    <div class="tab-pane active" id="tab-avail">
+      <div class="stats-bar">
+        <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-label">予約済み</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-open">0</div><div class="stat-label">空き枠</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-pct">0%</div><div class="stat-label">埋まり率</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-days">6</div><div class="stat-label">面談日数</div></div>
+      </div>
+      <div class="avail-legend">
+        <div class="leg-dot" style="background:var(--open-lt);border:1px solid var(--open);"></div><span>空き</span>
+        <div class="leg-dot" style="background:var(--booked-lt);border:1px solid var(--booked);"></div><span>予約済み</span>
+      </div>
+      <div class="avail-table-wrap"><table class="avail-table" id="availTable"></table></div>
+    </div>
+    <div class="tab-pane" id="tab-list">
+      <div class="tools-row">
+        <button class="tool-btn" onclick="toggleProxyForm()">➕ 代理入力</button>
+        <button class="tool-btn" onclick="exportCSV()">📄 CSVエクスポート</button>
+        <button class="tool-btn danger" onclick="showResetModal()">🗑 全データ削除</button>
+      </div>
+      <div id="proxyForm" style="display:none;background:var(--white);border:1px solid var(--rule);border-radius:12px;padding:20px;margin-bottom:16px;">
+        <div style="font-size:13px;font-weight:700;color:var(--ink);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--rule);">📝 代理入力フォーム</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div>
+            <label style="font-size:12px;font-weight:600;color:var(--ink-sub);margin-bottom:5px;display:block;">日付</label>
+            <select id="proxy-date" style="width:100%;border:1.5px solid var(--rule);border-radius:7px;padding:8px 12px;font-size:13px;font-family:inherit;color:var(--ink);background:var(--white);cursor:pointer;">
+              <option value="">選択してください</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:12px;font-weight:600;color:var(--ink-sub);margin-bottom:5px;display:block;">時間</label>
+            <select id="proxy-time" style="width:100%;border:1.5px solid var(--rule);border-radius:7px;padding:8px 12px;font-size:13px;font-family:inherit;color:var(--ink);background:var(--white);cursor:pointer;">
+              <option value="">時間を選択</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-bottom:12px;">
+          <label style="font-size:12px;font-weight:600;color:var(--ink-sub);margin-bottom:5px;display:block;">生徒氏名</label>
+          <input id="proxy-name" type="text" style="width:100%;border:1.5px solid var(--rule);border-radius:7px;padding:10px 12px;font-size:14px;font-family:inherit;color:var(--ink);" placeholder="例：田中 太郎">
+        </div>
+        <div style="margin-bottom:12px;">
+          <label style="font-size:12px;font-weight:600;color:var(--ink-sub);margin-bottom:5px;display:block;">4桁PIN</label>
+          <input id="proxy-pin" type="text" style="width:100%;border:1.5px solid var(--rule);border-radius:7px;padding:10px 12px;font-size:14px;font-family:inherit;color:var(--ink);" placeholder="例：1234" maxlength="4">
+        </div>
+        <button class="btn-primary" onclick="submitProxyBooking()" style="margin-bottom:8px;">予約を追加する</button>
+        <button class="btn-secondary" onclick="toggleProxyForm()">キャンセル</button>
+      </div>
+      <div id="teacherSchedule"></div>
+    </div>
+    <div class="tab-pane" id="tab-settings">
+      <div class="settings-section">
+        <div class="settings-title">⏰ 面談時間帯の設定</div>
+        <div class="settings-row">
+          <div><div class="settings-row-label">開始時刻</div><div class="settings-row-desc">面談の開始時刻</div></div>
+          <select class="settings-select" id="set-start" onchange="updateSlotPreview()">
+            <option value="12:00">12:00</option>
+            <option value="12:15">12:15</option>
+            <option value="12:30">12:30</option>
+            <option value="12:45">12:45</option>
+            <option value="13:00">13:00</option>
+            <option value="13:15">13:15</option>
+            <option value="13:30" selected>13:30</option>
+            <option value="13:45">13:45</option>
+            <option value="14:00">14:00</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div><div class="settings-row-label">終了時刻</div><div class="settings-row-desc">最終枠の終了時刻（延長可）</div></div>
+          <select class="settings-select" id="set-end" onchange="updateSlotPreview()">
+            <option value="17:30" selected>17:30</option>
+            <option value="17:45">17:45</option>
+            <option value="18:00">18:00</option>
+            <option value="18:15">18:15</option>
+            <option value="18:30">18:30</option>
+            <option value="18:45">18:45</option>
+            <option value="19:00">19:00</option>
+            <option value="19:15">19:15</option>
+            <option value="19:30">19:30</option>
+            <option value="19:45">19:45</option>
+            <option value="20:00">20:00</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div><div class="settings-row-label">1枠の時間</div></div>
+          <span style="font-size:13px;font-weight:700;">15分固定</span>
+        </div>
+        <div class="slot-preview" id="slotPreview"></div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title">📅 面談日の管理</div>
+        <div id="dayToggles"></div>
+        <p style="font-size:11px;color:var(--ink-sub);margin-top:10px;">※ ONの日のみ予約を受け付けます</p>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title">🔒 教員パスワード変更</div>
+        <div class="settings-row">
+          <div><div class="settings-row-label">パスワードを変更する</div></div>
+          <button class="tool-btn" onclick="showChangePwModal()">変更</button>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="saveSettings()">設定を保存する</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="pwModal">
+  <div class="modal">
+    <div class="modal-title">🔒 教員ページ</div>
+    <div class="modal-desc">パスワードを入力してください</div>
+    <input class="pw-input" id="pwInput" type="password" placeholder="••••" onkeydown="if(event.key==='Enter')checkPw()">
+    <div class="pw-error" id="pwError">パスワードが違います</div>
+    <div class="modal-actions">
+      <button class="mcancelbtn" onclick="closePwModal()">キャンセル</button>
+      <button class="mconfirmbtn" style="background:var(--accent)" onclick="checkPw()">入室する</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="cancelModal">
+  <div class="modal">
+    <div class="modal-title">予約を取り消しますか？</div>
+    <div class="modal-desc" id="cancelModalDesc"></div>
+    <div class="modal-actions">
+      <button class="mcancelbtn" onclick="closeCancelModal()">戻る</button>
+      <button class="mconfirmbtn" onclick="confirmCancel()">取り消す</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="myCancelModal">
+  <div class="modal">
+    <div class="modal-title">予約をキャンセルしますか？</div>
+    <div class="modal-desc">キャンセル後は枠が解放されます。再度予約が必要な場合は新規予約からお手続きください。</div>
+    <div class="modal-actions">
+      <button class="mcancelbtn" onclick="document.getElementById('myCancelModal').classList.remove('open')">戻る</button>
+      <button class="mconfirmbtn" onclick="myCancel()">キャンセルする</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="resetModal">
+  <div class="modal">
+    <div class="modal-title">全データを削除しますか？</div>
+    <div class="modal-desc">すべての予約データが削除されます。この操作は取り消せません。</div>
+    <div class="modal-actions">
+      <button class="mcancelbtn" onclick="document.getElementById('resetModal').classList.remove('open')">戻る</button>
+      <button class="mconfirmbtn" onclick="resetAll()">すべて削除する</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="changePwModal">
+  <div class="modal">
+    <div class="modal-title">パスワードの変更</div>
+    <div class="modal-desc">新しいパスワードを入力してください</div>
+    <input class="pw-input" id="newPwInput" type="password" placeholder="新しいパスワード" style="letter-spacing:normal;">
+    <div class="pw-error" id="newPwError">パスワードを入力してください</div>
+    <div class="modal-actions">
+      <button class="mcancelbtn" onclick="document.getElementById('changePwModal').classList.remove('open')">キャンセル</button>
+      <button class="mconfirmbtn" style="background:var(--accent)" onclick="changePassword()">変更する</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORE_KEY='mendan_v2_bookings';
+const SETTING_KEY='mendan_v2_settings';
+const DAYS_KEY='mendan_v2_days';
+const PW_KEY='mendan_v2_pw';
+const DEFAULT_DAYS=[
+  {label:'7/21',weekday:'火',dateKey:'2026-07-21',active:true},
+  {label:'7/22',weekday:'水',dateKey:'2026-07-22',active:true},
+  {label:'7/23',weekday:'木',dateKey:'2026-07-23',active:true},
+  {label:'7/24',weekday:'金',dateKey:'2026-07-24',active:true},
+  {label:'7/27',weekday:'月',dateKey:'2026-07-27',active:true},
+  {label:'7/28',weekday:'火',dateKey:'2026-07-28',active:true},
+];
+const DEFAULT_SETTINGS={startTime:'13:30',endTime:'17:30'};
+
+function loadBookings(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||'{}')}catch{return{}}}
+function saveBookings(d){localStorage.setItem(STORE_KEY,JSON.stringify(d))}
+function loadSettings(){try{const s=JSON.parse(localStorage.getItem(SETTING_KEY)||'null');return s?{...DEFAULT_SETTINGS,...s}:{...DEFAULT_SETTINGS}}catch{return{...DEFAULT_SETTINGS}}}
+function persistSettings(s){localStorage.setItem(SETTING_KEY,JSON.stringify(s))}
+function loadDays(){try{const d=JSON.parse(localStorage.getItem(DAYS_KEY)||'null');return d||DEFAULT_DAYS.map(x=>({...x}))}catch{return DEFAULT_DAYS.map(x=>({...x}))}}
+function saveDays(d){localStorage.setItem(DAYS_KEY,JSON.stringify(d))}
+function getTeacherPw(){return localStorage.getItem(PW_KEY)||'2025'}
+function setTeacherPw(p){localStorage.setItem(PW_KEY,p)}
+function slotKey(dk,tk){return dk+'_'+tk}
+
+// TEST MODE: テストデータを自動で投入
+function initTestData(){
+  const testBookings={
+    '2026-07-21_13:30':{dateKey:'2026-07-21',timeKey:'13:30',dateLabel:'7/21',weekday:'火',timeLabel:'13:30',timeEnd:'13:45',name:'山田 太郎',pin:'1111',note:'',bookedAt:'2026-06-20 10:00:00'},
+    '2026-07-21_13:45':{dateKey:'2026-07-21',timeKey:'13:45',dateLabel:'7/21',weekday:'火',timeLabel:'13:45',timeEnd:'14:00',name:'佐藤 花子',pin:'2222',note:'',bookedAt:'2026-06-20 10:15:00'},
+    '2026-07-22_14:00':{dateKey:'2026-07-22',timeKey:'14:00',dateLabel:'7/22',weekday:'水',timeLabel:'14:00',timeEnd:'14:15',name:'鈴木 次郎',pin:'3333',note:'',bookedAt:'2026-06-20 10:30:00'},
+    '2026-07-23_15:00':{dateKey:'2026-07-23',timeKey:'15:00',dateLabel:'7/23',weekday:'木',timeLabel:'15:00',timeEnd:'15:15',name:'伊藤 美咲',pin:'4444',note:'数学について相談したいです',bookedAt:'2026-06-20 11:00:00'},
+  };
+  const existing=loadBookings();
+  const merged={...testBookings,...existing};
+  saveBookings(merged);
+}
+
+// ページロード時にテストデータを初期化（1回のみ）
+if(!localStorage.getItem('mendan_test_initialized')){
+  initTestData();
+  localStorage.setItem('mendan_test_initialized','true');
+}
+
+function generateSlots(cfg){
+  const s=cfg||loadSettings();
+  const[sh,sm]=s.startTime.split(':').map(Number);
+  const[eh,em]=s.endTime.split(':').map(Number);
+  const endTotal=eh*60+em;
+  const slots=[];let cur=sh*60+sm;
+  while(cur+15<=endTotal){
+    const hh=String(Math.floor(cur/60)).padStart(2,'0');
+    const mm=String(cur%60).padStart(2,'0');
+    const e=cur+15;
+    slots.push({key:`${hh}:${mm}`,label:`${hh}:${mm}`,end:`${String(Math.floor(e/60)).padStart(2,'0')}:${String(e%60).padStart(2,'0')}`});
+    cur+=15;
+  }
+  return slots;
+}
+
+function gotoPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  window.scrollTo(0,0);
+  if(id==='teacher'){renderTeacher();}
+  if(id==='booking'){resetBooking();renderDates();}
+  if(id==='mypage'){renderMyPage();}
+  if(id==='mypage-login'){clearLoginForm();}
+  if(id==='mypage-confirm'){renderConfirmPage();}
+  if(id==='mypage-change'){renderChangeStep1();}
+  if(id==='availability'){renderParentAvailability();}
+}
+
+function switchTab(tabId,btn){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  btn.classList.add('active');
+  if(tabId==='tab-avail')renderAvailTable();
+  if(tabId==='tab-list')renderBookingList();
+  if(tabId==='tab-settings')renderSettings();
+}
+
+let bSt={step:1,dateKey:null,timeKey:null,day:null,slot:null};
+
+function bStep(n){
+  for(let i=1;i<=5;i++){
+    const el=document.getElementById('b-step'+i);if(el)el.style.display='none';
+    const si=document.getElementById('bstep-'+i);if(si)si.classList.remove('active','done');
+  }
+  const t=document.getElementById('b-step'+n);if(t)t.style.display='block';
+  for(let i=1;i<n;i++){const s=document.getElementById('bstep-'+i);if(s)s.classList.add('done');}
+  const cur=document.getElementById('bstep-'+n);if(cur)cur.classList.add('active');
+  bSt.step=n;window.scrollTo(0,0);
+}
+
+function renderDates(){
+  const bk=loadBookings();const slots=generateSlots();const days=loadDays().filter(d=>d.active);
+  const grid=document.getElementById('dateGrid');grid.innerHTML='';
+  days.forEach(d=>{
+    const bc=slots.filter(s=>bk[slotKey(d.dateKey,s.key)]).length;
+    const oc=slots.length-bc;
+    const btn=document.createElement('div');btn.className='date-btn';
+    btn.innerHTML=`<div class="weekday">${d.weekday}曜日</div><div class="day-num">${d.label}</div><div class="slots-left">空き ${oc}枠</div>`;
+    btn.onclick=()=>{
+      document.querySelectorAll('#dateGrid .date-btn').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');bSt.dateKey=d.dateKey;bSt.day=d;
+      setTimeout(()=>{renderTimesGrid('timeGrid',d.dateKey,null);bStep(2);document.getElementById('step2Label').textContent=`${d.label}（${d.weekday}）の時間を選んでください`;},150);
+    };
+    grid.appendChild(btn);
+  });
+}
+
+function renderTimesGrid(gridId,dateKey,excludeKey){
+  const bk=loadBookings();const slots=generateSlots();
+  const grid=document.getElementById(gridId);grid.innerHTML='';
+  slots.forEach(s=>{
+    const key=slotKey(dateKey,s.key);
+    const booked=!!bk[key]&&key!==excludeKey;
+    const btn=document.createElement('div');
+    btn.className='time-slot'+(booked?' booked':'');
+    btn.textContent=booked?'×':s.label;
+    btn.onclick=()=>{
+      if(booked)return;
+      document.querySelectorAll('#'+gridId+' .time-slot').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+      if(gridId==='timeGrid'){
+        bSt.timeKey=s.key;bSt.slot=s;
+        document.getElementById('step3dt').textContent=`${bSt.day.label}（${bSt.day.weekday}） ${s.label}〜${s.end}`;
+        setTimeout(()=>bStep(3),150);
+      } else {
+        cSt.timeKey=s.key;cSt.slot=s;
+        const cur=loadBookings()[mySt.bookingKey]||{};
+        document.getElementById('cstep3summary').innerHTML=`
+          <div class="receipt-row"><span class="rk">変更前</span><span class="rv" style="color:var(--booked)">${cur.dateLabel}（${cur.weekday}） ${cur.timeLabel}〜${cur.timeEnd}</span></div>
+          <div class="receipt-row"><span class="rk">変更後</span><span class="rv" style="color:var(--open)">${cSt.day.label}（${cSt.day.weekday}） ${s.label}〜${s.end}</span></div>
+          <div class="receipt-row"><span class="rk">生徒氏名</span><span class="rv">${cur.name}</span></div>`;
+        setTimeout(()=>cStep(3),150);
+      }
+    };
+    grid.appendChild(btn);
+  });
+}
+
+function pinMove(el,nid){if(el.value.length===1&&nid)document.getElementById(nid).focus();}
+function pinBack(e,el,pid){if(e.key==='Backspace'&&!el.value&&pid)document.getElementById(pid).focus();}
+function getPin(pfx){return['1','2','3','4'].map(n=>document.getElementById(pfx+'pin'+n).value).join('');}
+
+function bStep4Check(){
+  const name=document.getElementById('f-name').value.trim();
+  const pin=getPin('');
+  let ok=true;
+  const chk=(id,eid,v)=>{const e=document.getElementById(eid);const i=document.getElementById(id);if(!v){e.classList.add('show');i.classList.add('error');ok=false;}else{e.classList.remove('show');i.classList.remove('error');}};
+  chk('f-name','err-name',name);
+  if(pin.length!==4||!/^[0-9]{4}$/.test(pin)){document.getElementById('err-pin').classList.add('show');ok=false;}
+  else{
+    const bk=loadBookings();
+    if(Object.values(bk).find(b=>b.pin===pin)){
+      document.getElementById('err-pin').classList.add('show');
+      document.getElementById('err-pin').textContent='このPINはすでに使われています。別の4桁を設定してください。';
+      ok=false;
+    } else {
+      document.getElementById('err-pin').classList.remove('show');
+      document.getElementById('err-pin').textContent='4桁のPINを入力してください';
+    }
+  }
+  if(!ok)return;
+  bStep(4);
+  document.getElementById('step4summary').innerHTML=makeReceipt({dateLabel:bSt.day.label,weekday:bSt.day.weekday,timeLabel:bSt.slot.label,timeEnd:bSt.slot.end,name});
+}
+
+function makeReceipt(b){
+  return `<div class="receipt-row"><span class="rk">日時</span><span class="rv">${b.dateLabel}（${b.weekday}） ${b.timeLabel}〜${b.timeEnd}</span></div>
+  <div class="receipt-row"><span class="rk">生徒氏名</span><span class="rv">${b.name}</span></div>`;
+}
+
+function submitBooking(){
+  const bk=loadBookings();
+  const key=slotKey(bSt.dateKey,bSt.timeKey);
+  if(bk[key]){showToast('この枠はすでに予約されています');bStep(1);renderDates();return;}
+  const pin=getPin('');
+  const name=document.getElementById('f-name').value.trim();
+  bk[key]={
+    dateKey:bSt.dateKey,timeKey:bSt.timeKey,
+    dateLabel:bSt.day.label,weekday:bSt.day.weekday,timeLabel:bSt.slot.label,timeEnd:bSt.slot.end,
+    name,
+    note:document.getElementById('f-note').value.trim(),
+    pin,bookedAt:new Date().toLocaleString('ja-JP')
+  };
+  saveBookings(bk);
+  document.getElementById('breceipt').innerHTML=makeReceipt(bk[key]);
+  bStep(5);showToast('予約が完了しました');
+}
+
+function resetBooking(){
+  bSt={step:1,dateKey:null,timeKey:null,day:null,slot:null};
+  ['f-name','f-note'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['pin1','pin2','pin3','pin4'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  bStep(1);
+}
+
+let mySt={num:null,bookingKey:null};
+
+function clearLoginForm(){
+  ['lpin1','lpin2','lpin3','lpin4'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('err-login').classList.remove('show');
+}
+
+function myLogin(){
+  const pin=['lpin1','lpin2','lpin3','lpin4'].map(id=>document.getElementById(id).value).join('');
+  const bk=loadBookings();
+  const found=Object.values(bk).find(b=>b.pin===pin);
+  if(!found){document.getElementById('err-login').classList.add('show');return;}
+  document.getElementById('err-login').classList.remove('show');
+  mySt.bookingKey=slotKey(found.dateKey,found.timeKey);
+  gotoPage('mypage-confirm');
+}
+
+function renderMyPage(){
+  const bk=loadBookings();
+  let b=mySt.bookingKey?bk[mySt.bookingKey]:null;
+  if(!b){
+    const found=Object.values(bk).find(x=>x.pin===getPin(''));
+    if(found){mySt.bookingKey=slotKey(found.dateKey,found.timeKey);b=found;}
+  }
+  const content=document.getElementById('mypage-content');
+  if(!b){
+    content.innerHTML=`<div class="empty-state"><div class="empty-icon">📭</div><div>予約が見つかりませんでした</div></div>`;
+    return;
+  }
+  document.getElementById('mypage-htitle').textContent=`${b.name} さん`;
+  content.innerHTML=`
+    <div class="my-booking-card">
+      <div class="my-booking-date">${b.dateLabel}（${b.weekday}曜日）</div>
+      <div class="my-booking-time">${b.timeLabel}〜${b.timeEnd}</div>
+      <span class="my-status-badge badge-confirmed">✓ 予約済み</span>
+      <div class="receipt" style="margin-bottom:0">${makeReceipt(b)}</div>
+      ${b.note?`<div style="margin-top:10px;font-size:12px;color:var(--ink-sub);">📝 ${b.note}</div>`:''}
+      ${b.changedAt?`<div style="margin-top:8px;font-size:11px;color:var(--warn);">⟳ 変更日時：${b.changedAt}</div>`:''}
+    </div>
+    <button class="btn-secondary" onclick="gotoPage('mypage-change')">📅 日程を変更する</button>
+    <button class="btn-danger" onclick="document.getElementById('myCancelModal').classList.add('open')">✕ 予約をキャンセルする</button>`;
+}
+
+function myCancel(){
+  const bk=loadBookings();
+  delete bk[mySt.bookingKey];
+  saveBookings(bk);
+  mySt.bookingKey=null;
+  document.getElementById('myCancelModal').classList.remove('open');
+  showToast('予約をキャンセルしました');
+  gotoPage('top');
+}
+
+function renderConfirmPage(){
+  const bk=loadBookings();
+  const b=bk[mySt.bookingKey];
+  if(!b){
+    gotoPage('mypage-login');
+    return;
+  }
+  document.getElementById('confirm-name').textContent=b.name;
+}
+
+function confirmLogin(){
+  gotoPage('mypage');
+}
+
+function renderParentAvailability(){
+  const bk=loadBookings();const slots=generateSlots();const days=loadDays().filter(d=>d.active);
+  const table=document.getElementById('parentAvailTable');
+  let html=`<thead><tr><th>時間</th>${days.map(d=>`<th>${d.label}<br>${d.weekday}</th>`).join('')}</tr></thead><tbody>`;
+  slots.forEach(s=>{
+    html+=`<tr><td class="time-col">${s.label}</td>`;
+    days.forEach(d=>{
+      const key=slotKey(d.dateKey,s.key);const b=bk[key];
+      html+=b?`<td class="cell-booked" style="font-size:18px;color:#e74c3c;font-weight:700;">×</td>`:`<td class="cell-open">空き</td>`;
+    });
+    html+='</tr>';
+  });
+  table.innerHTML=html+'</tbody>';
+}
+
+let cSt={dateKey:null,timeKey:null,day:null,slot:null};
+
+function cStep(n){
+  [1,2,3].forEach(i=>{
+    const el=document.getElementById('c-step'+i);if(el)el.style.display='none';
+    const si=document.getElementById('cstep-'+i);if(si)si.classList.remove('active','done');
+  });
+  const t=document.getElementById('c-step'+n);if(t)t.style.display='block';
+  for(let i=1;i<n;i++){const s=document.getElementById('cstep-'+i);if(s)s.classList.add('done');}
+  const cur=document.getElementById('cstep-'+n);if(cur)cur.classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function renderChangeStep1(){
+  cStep(1);cSt={dateKey:null,timeKey:null,day:null,slot:null};
+  const bk=loadBookings();const slots=generateSlots();
+  const days=loadDays().filter(d=>d.active);
+  const grid=document.getElementById('cDateGrid');grid.innerHTML='';
+  const curKey=mySt.bookingKey;
+  days.forEach(d=>{
+    const bc=slots.filter(s=>{const k=slotKey(d.dateKey,s.key);return bk[k]&&k!==curKey;}).length;
+    const oc=slots.length-bc;
+    const btn=document.createElement('div');btn.className='date-btn';
+    btn.innerHTML=`<div class="weekday">${d.weekday}曜日</div><div class="day-num">${d.label}</div><div class="slots-left">空き ${oc}枠</div>`;
+    btn.onclick=()=>{
+      document.querySelectorAll('#cDateGrid .date-btn').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');cSt.dateKey=d.dateKey;cSt.day=d;
+      setTimeout(()=>{
+        renderTimesGrid('cTimeGrid',d.dateKey,curKey);
+        cStep(2);document.getElementById('cstep2Label').textContent=`${d.label}（${d.weekday}）の時間を選んでください`;
+      },150);
+    };
+    grid.appendChild(btn);
+  });
+}
+
+function submitChange(){
+  const bk=loadBookings();
+  const oldKey=mySt.bookingKey;
+  const newKey=slotKey(cSt.dateKey,cSt.timeKey);
+  if(bk[newKey]&&newKey!==oldKey){showToast('この枠はすでに予約されています');cStep(1);return;}
+  const old=bk[oldKey];
+  bk[newKey]={...old,dateKey:cSt.dateKey,timeKey:cSt.timeKey,dateLabel:cSt.day.label,weekday:cSt.day.weekday,timeLabel:cSt.slot.label,timeEnd:cSt.slot.end,changedAt:new Date().toLocaleString('ja-JP')};
+  if(oldKey!==newKey)delete bk[oldKey];
+  saveBookings(bk);
+  mySt.bookingKey=newKey;
+  showToast('日程を変更しました');
+  gotoPage('mypage');
+}
+
+function renderTeacher(){renderAvailTable();renderBookingList();renderSettings();}
+
+function renderAvailTable(){
+  const bk=loadBookings();const slots=generateSlots();const days=loadDays().filter(d=>d.active);
+  const total=Object.keys(bk).length;const totalSlots=days.length*slots.length;
+  document.getElementById('stat-total').textContent=total;
+  document.getElementById('stat-open').textContent=totalSlots-total;
+  document.getElementById('stat-pct').textContent=totalSlots>0?Math.round(total/totalSlots*100)+'%':'0%';
+  document.getElementById('stat-days').textContent=days.length;
+  const table=document.getElementById('availTable');
+  let html=`<thead><tr><th>時間</th>${days.map(d=>`<th>${d.label}<br>${d.weekday}</th>`).join('')}</tr></thead><tbody>`;
+  slots.forEach(s=>{
+    html+=`<tr><td class="time-col">${s.label}</td>`;
+    days.forEach(d=>{
+      const key=slotKey(d.dateKey,s.key);const b=bk[key];
+      html+=b?`<td class="cell-booked"><div class="cn">${b.name}</div></td>`:`<td class="cell-open">空き</td>`;
+    });
+    html+='</tr>';
+  });
+  table.innerHTML=html+'</tbody>';
+}
+
+function renderBookingList(){
+  const bk=loadBookings();const slots=generateSlots();const days=loadDays().filter(d=>d.active);
+  
+  // プロキシフォームのオプションを更新
+  const dateSelect=document.getElementById('proxy-date');
+  dateSelect.innerHTML='<option value="">選択してください</option>';
+  days.forEach(d=>{
+    const opt=document.createElement('option');
+    opt.value=d.dateKey;
+    opt.textContent=`${d.label}（${d.weekday}）`;
+    dateSelect.appendChild(opt);
+  });
+  
+  // 日付変更時に時間を更新
+  dateSelect.onchange=()=>{
+    const timeSelect=document.getElementById('proxy-time');
+    timeSelect.innerHTML='<option value="">時間を選択</option>';
+    if(dateSelect.value){
+      const bk=loadBookings();
+      slots.forEach(s=>{
+        const key=slotKey(dateSelect.value,s.key);
+        const booked=!!bk[key];
+        if(!booked){
+          const opt=document.createElement('option');
+          opt.value=s.key;
+          opt.textContent=`${s.label}〜${s.end}`;
+          timeSelect.appendChild(opt);
+        }
+      });
+    }
+  };
+  
+  const container=document.getElementById('teacherSchedule');container.innerHTML='';
+  days.forEach(d=>{
+    const bc=slots.filter(s=>bk[slotKey(d.dateKey,s.key)]).length;
+    const sec=document.createElement('div');sec.className='day-section';
+    sec.innerHTML=`<div class="day-header"><span>${d.label}（${d.weekday}曜日）</span><span class="day-booked-count">${bc}/${slots.length} 予約済み</span></div><div class="teacher-slot-grid" id="tsg-${d.dateKey}"></div>`;
+    container.appendChild(sec);
+    const grid=document.getElementById('tsg-'+d.dateKey);
+    slots.forEach(s=>{
+      const key=slotKey(d.dateKey,s.key);const b=bk[key];
+      const cell=document.createElement('div');
+      if(b){
+        cell.className='teacher-slot ts-booked-cell';
+        cell.innerHTML=`<div class="ts-time">${s.label}</div><div class="ts-name">${b.name}</div><button class="cancel-slot-btn" onclick="showCancelModal('${key}')">取消</button>`;
+      } else {
+        cell.className='teacher-slot ts-open';
+        cell.innerHTML=`<div class="ts-time">${s.label}</div><div class="ts-status">空き</div>`;
+      }
+      grid.appendChild(cell);
+    });
+  });
+}
+
+function renderSettings(){
+  const s=loadSettings();
+  document.getElementById('set-start').value=s.startTime;
+  document.getElementById('set-end').value=s.endTime;
+  updateSlotPreview();
+  renderDayToggles();
+}
+
+function renderDayToggles(){
+  const days=loadDays();const cont=document.getElementById('dayToggles');cont.innerHTML='';
+  days.forEach((d,i)=>{
+    const row=document.createElement('div');row.className='settings-row';
+    row.innerHTML=`<div><div class="settings-row-label">${d.label}（${d.weekday}）</div></div><label class="toggle"><input type="checkbox" id="daytog-${i}" ${d.active?'checked':''}><span class="slider"></span></label>`;
+    cont.appendChild(row);
+  });
+}
+
+function updateSlotPreview(){
+  const start=document.getElementById('set-start').value;
+  const end=document.getElementById('set-end').value;
+  const slots=generateSlots({startTime:start,endTime:end});
+  document.getElementById('slotPreview').innerHTML=`<strong>${slots.length}枠</strong>　${start}〜${end}<br>${slots.map(s=>s.label).join('　')}`;
+}
+
+function saveSettings(){
+  persistSettings({startTime:document.getElementById('set-start').value,endTime:document.getElementById('set-end').value});
+  const days=loadDays();
+  days.forEach((d,i)=>{const t=document.getElementById('daytog-'+i);if(t)d.active=t.checked;});
+  saveDays(days);
+  showToast('設定を保存しました');
+  renderAvailTable();renderBookingList();
+}
+
+function showPwModal(){
+  document.getElementById('pwModal').classList.add('open');
+  document.getElementById('pwInput').value='';
+  document.getElementById('pwError').style.display='none';
+  setTimeout(()=>document.getElementById('pwInput').focus(),100);
+}
+function closePwModal(){document.getElementById('pwModal').classList.remove('open');}
+function checkPw(){
+  if(document.getElementById('pwInput').value===getTeacherPw()){closePwModal();gotoPage('teacher');}
+  else{document.getElementById('pwError').style.display='block';document.getElementById('pwInput').value='';}
+}
+function showChangePwModal(){
+  document.getElementById('changePwModal').classList.add('open');
+  document.getElementById('newPwInput').value='';
+  document.getElementById('newPwError').style.display='none';
+}
+function changePassword(){
+  const v=document.getElementById('newPwInput').value.trim();
+  if(!v){document.getElementById('newPwError').style.display='block';return;}
+  setTeacherPw(v);
+  document.getElementById('changePwModal').classList.remove('open');
+  showToast('パスワードを変更しました');
+}
+
+let cancelKey=null;
+function showCancelModal(key){
+  const b=loadBookings()[key];if(!b)return;
+  cancelKey=key;
+  document.getElementById('cancelModalDesc').textContent=`${b.dateLabel}（${b.weekday}） ${b.timeLabel}　${b.name} さんの予約を取り消します。`;
+  document.getElementById('cancelModal').classList.add('open');
+}
+function closeCancelModal(){document.getElementById('cancelModal').classList.remove('open');cancelKey=null;}
+function confirmCancel(){
+  if(!cancelKey)return;
+  const bk=loadBookings();delete bk[cancelKey];saveBookings(bk);
+  closeCancelModal();renderTeacher();showToast('予約を取り消しました');
+}
+function showResetModal(){document.getElementById('resetModal').classList.add('open');}
+function resetAll(){
+  localStorage.removeItem(STORE_KEY);
+  document.getElementById('resetModal').classList.remove('open');
+  renderTeacher();showToast('全データを削除しました');
+}
+
+function exportCSV(){
+  const bk=loadBookings();
+  const rows=[['日付','曜日','時間','出席番号','生徒氏名','保護者氏名','電話番号','メール','要望','予約日時','変更日時']];
+  Object.values(bk).sort((a,b)=>(a.dateKey+'_'+a.timeKey).localeCompare(b.dateKey+'_'+b.timeKey)).forEach(b=>{
+    rows.push([b.dateLabel,b.weekday,`${b.timeLabel}〜${b.timeEnd}`,b.num,b.name,b.pname,b.phone,b.email||'',b.note||'',b.bookedAt,b.changedAt||'']);
+  });
+  const csv='\uFEFF'+rows.map(r=>r.map(c=>`"${(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+  a.download='三者面談予約リスト.csv';a.click();
+  showToast('CSVをダウンロードしました');
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+function toggleProxyForm(){
+  const form=document.getElementById('proxyForm');
+  if(form.style.display==='none'){
+    form.style.display='block';
+    document.getElementById('proxy-name').focus();
+  } else {
+    form.style.display='none';
+    document.getElementById('proxy-date').value='';
+    document.getElementById('proxy-time').value='';
+    document.getElementById('proxy-name').value='';
+    document.getElementById('proxy-pin').value='';
+  }
+}
+
+function submitProxyBooking(){
+  const dateKey=document.getElementById('proxy-date').value;
+  const timeKey=document.getElementById('proxy-time').value;
+  const name=document.getElementById('proxy-name').value.trim();
+  const pin=document.getElementById('proxy-pin').value.trim();
+  
+  if(!dateKey||!timeKey||!name||pin.length!==4||!/^[0-9]{4}$/.test(pin)){
+    showToast('すべての項目を正しく入力してください');
+    return;
+  }
+  
+  const bk=loadBookings();
+  const key=slotKey(dateKey,timeKey);
+  
+  if(bk[key]){
+    showToast('この枠はすでに予約されています');
+    return;
+  }
+  
+  const slots=generateSlots();
+  const slot=slots.find(s=>s.key===timeKey);
+  const days=loadDays();
+  const day=days.find(d=>d.dateKey===dateKey);
+  
+  bk[key]={
+    dateKey,timeKey,
+    dateLabel:day.label,weekday:day.weekday,timeLabel:slot.label,timeEnd:slot.end,
+    name,pin,
+    note:'',
+    bookedAt:new Date().toLocaleString('ja-JP')
+  };
+  
+  saveBookings(bk);
+  toggleProxyForm();
+  renderTeacher();
+  showToast('予約を追加しました');
+}
+
+renderDates();
+</script>
+</body>
+</html>
